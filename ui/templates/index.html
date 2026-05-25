@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multimodal Document Analyzer</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loader">
+            <div class="spinner"></div>
+            <p class="loader-text">Analyzing document...</p>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1 class="logo">
+                    <i class="fas fa-brain"></i>
+                    <span>DocuMind AI</span>
+                </h1>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="sidebar-section">
+                <h3 class="section-title">
+                    <i class="fas fa-upload"></i>
+                    Upload Document
+                </h3>
+                
+                <div class="upload-area" id="upload-area">
+                    <input type="file" id="file-input" class="file-input" multiple>
+                    <div class="upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <p class="upload-text">Drag & drop files here</p>
+                    <p class="upload-subtext">or click to browse</p>
+                    <p class="upload-formats">PDF, DOCX, TXT, PNG, JPG</p>
+                </div>
+
+                <div id="file-list" class="file-list"></div>
+            </div>
+
+            <!-- Analysis Options -->
+            <div class="sidebar-section">
+                <h3 class="section-title">
+                    <i class="fas fa-sliders-h"></i>
+                    Analysis Options
+                </h3>
+                
+                <div class="options-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="opt-ocr" checked>
+                        <span class="checkmark"></span>
+                        <span class="label-text">OCR for scanned docs</span>
+                    </label>
+                    
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="opt-summary" checked>
+                        <span class="checkmark"></span>
+                        <span class="label-text">Auto-summarization</span>
+                    </label>
+                    
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="opt-entities" checked>
+                        <span class="checkmark"></span>
+                        <span class="label-text">Named Entity Recognition</span>
+                    </label>
+                    
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="opt-sentiment" checked>
+                        <span class="checkmark"></span>
+                        <span class="label-text">Sentiment Analysis</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="sidebar-section">
+                <button id="analyze-btn" class="btn btn-primary btn-block" disabled>
+                    <i class="fas fa-magic"></i>
+                    Analyze Document
+                </button>
+                
+                <button id="clear-btn" class="btn btn-secondary btn-block">
+                    <i class="fas fa-trash-alt"></i>
+                    Clear All
+                </button>
+            </div>
+
+            <!-- Theme Toggle -->
+            <div class="sidebar-footer">
+                <button id="theme-toggle" class="theme-toggle" title="Toggle theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <p class="version-text">v1.0.0</p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="header-left">
+                    <h2 class="page-title">Document Analyzer</h2>
+                    <p class="page-subtitle">AI-powered multimodal document understanding</p>
+                </div>
+                
+                <div class="header-right">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="search-input" placeholder="Search in document...">
+                    </div>
+                    
+                    <div class="header-actions">
+                        <button id="export-btn" class="btn btn-icon" title="Export results">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button id="help-btn" class="btn btn-icon" title="Help">
+                            <i class="fas fa-question-circle"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Content -->
+            <div class="dashboard-content">
+                <!-- Welcome State -->
+                <div id="welcome-state" class="welcome-state">
+                    <div class="welcome-icon">
+                        <i class="fas fa-file-alt"></i>
+                    </div>
+                    <h2>Welcome to DocuMind AI</h2>
+                    <p>Upload a document to begin analysis</p>
+                    <div class="supported-formats">
+                        <span class="format-badge">PDF</span>
+                        <span class="format-badge">DOCX</span>
+                        <span class="format-badge">TXT</span>
+                        <span class="format-badge">PNG</span>
+                        <span class="format-badge">JPG</span>
+                    </div>
+                </div>
+
+                <!-- Analysis Results -->
+                <div id="results-container" class="results-container hidden">
+                    <!-- Document Info Bar -->
+                    <div class="info-bar">
+                        <div class="info-item">
+                            <i class="fas fa-file"></i>
+                            <span id="doc-name">-</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-file-alt"></i>
+                            <span id="doc-type">-</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-language"></i>
+                            <span id="doc-language">-</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-clock"></i>
+                            <span id="doc-reading-time">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Results Grid -->
+                    <div class="results-grid">
+                        <!-- Summary Card -->
+                        <div class="result-card card-large">
+                            <div class="card-header">
+                                <i class="fas fa-align-left"></i>
+                                <h3>Summary</h3>
+                            </div>
+                            <div class="card-body">
+                                <p id="summary-text" class="summary-text">-</p>
+                            </div>
+                        </div>
+
+                        <!-- Extracted Text Card -->
+                        <div class="result-card card-large">
+                            <div class="card-header">
+                                <i class="fas fa-text-width"></i>
+                                <h3>Extracted Text</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="extracted-text" class="text-content">-</div>
+                            </div>
+                        </div>
+
+                        <!-- Keywords Card -->
+                        <div class="result-card">
+                            <div class="card-header">
+                                <i class="fas fa-key"></i>
+                                <h3>Keywords</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="keywords-list" class="keywords-list">-</div>
+                            </div>
+                        </div>
+
+                        <!-- Entities Card -->
+                        <div class="result-card">
+                            <div class="card-header">
+                                <i class="fas fa-tags"></i>
+                                <h3>Named Entities</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="entities-list" class="entities-list">-</div>
+                            </div>
+                        </div>
+
+                        <!-- Sentiment Card -->
+                        <div class="result-card">
+                            <div class="card-header">
+                                <i class="fas fa-heart"></i>
+                                <h3>Sentiment</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="sentiment-display" class="sentiment-display">
+                                    <div class="sentiment-indicator">
+                                        <span id="sentiment-label">-</span>
+                                        <div class="sentiment-bar">
+                                            <div id="sentiment-fill" class="sentiment-fill"></div>
+                                        </div>
+                                        <span id="sentiment-score">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Topics Card -->
+                        <div class="result-card">
+                            <div class="card-header">
+                                <i class="fas fa-bullseye"></i>
+                                <h3>Topics</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="topics-list" class="topics-list">-</div>
+                            </div>
+                        </div>
+
+                        <!-- OCR Card -->
+                        <div class="result-card" id="ocr-card" style="display: none;">
+                            <div class="card-header">
+                                <i class="fas fa-camera"></i>
+                                <h3>OCR Output</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="ocr-text" class="text-content">-</div>
+                                <div class="ocr-confidence">
+                                    Confidence: <span id="ocr-confidence">-</span>%
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Image Captions Card -->
+                        <div class="result-card" id="captions-card" style="display: none;">
+                            <div class="card-header">
+                                <i class="fas fa-image"></i>
+                                <h3>Image Captions</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="captions-list" class="captions-list">-</div>
+                            </div>
+                        </div>
+
+                        <!-- Text Statistics Card -->
+                        <div class="result-card">
+                            <div class="card-header">
+                                <i class="fas fa-chart-bar"></i>
+                                <h3>Text Statistics</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="text-stats" class="stats-grid">
+                                    <div class="stat-item">
+                                        <span class="stat-value" id="stat-words">0</span>
+                                        <span class="stat-label">Words</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-value" id="stat-chars">0</span>
+                                        <span class="stat-label">Characters</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-value" id="stat-sentences">0</span>
+                                        <span class="stat-label">Sentences</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-value" id="stat-paragraphs">0</span>
+                                        <span class="stat-label">Paragraphs</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Section -->
+                    <div class="charts-section">
+                        <div class="chart-card">
+                            <div class="card-header">
+                                <i class="fas fa-chart-pie"></i>
+                                <h3>Keyword Frequency</h3>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="keyword-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="card-header">
+                                <i class="fas fa-chart-bar"></i>
+                                <h3>Entity Distribution</h3>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="entity-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question Answering Section -->
+                    <div class="qa-section">
+                        <div class="card-header">
+                            <i class="fas fa-question-circle"></i>
+                            <h3>Question & Answer</h3>
+                        </div>
+                        <div class="qa-container">
+                            <div class="qa-input-group">
+                                <input type="text" id="qa-question" placeholder="Ask a question about the document...">
+                                <button id="qa-submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane"></i>
+                                    Ask
+                                </button>
+                            </div>
+                            <div id="qa-answer" class="qa-answer hidden">
+                                <div class="answer-content">
+                                    <i class="fas fa-robot"></i>
+                                    <p id="answer-text">-</p>
+                                </div>
+                                <div class="answer-confidence">
+                                    Confidence: <span id="answer-confidence">-</span>%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Help & Documentation</h3>
+                <button class="modal-close" id="close-help">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <h4>Supported File Types</h4>
+                <ul>
+                    <li><strong>PDF</strong> - Portable Document Format</li>
+                    <li><strong>DOCX</strong> - Microsoft Word Document</li>
+                    <li><strong>TXT</strong> - Plain Text File</li>
+                    <li><strong>PNG/JPG</strong> - Images (with OCR support)</li>
+                </ul>
+
+                <h4>Features</h4>
+                <ul>
+                    <li><strong>Text Extraction</strong> - Extract text from documents and images</li>
+                    <li><strong>OCR</strong> - Optical Character Recognition for scanned documents</li>
+                    <li><strong>Summarization</strong> - AI-powered document summarization</li>
+                    <li><strong>Keyword Extraction</strong> - Identify important keywords</li>
+                    <li><strong>Named Entity Recognition</strong> - Detect people, places, organizations</li>
+                    <li><strong>Sentiment Analysis</strong> - Analyze document sentiment</li>
+                    <li><strong>Question Answering</strong> - Ask questions about the document</li>
+                </ul>
+
+                <h4>How to Use</h4>
+                <ol>
+                    <li>Upload a document using drag & drop or click to browse</li>
+                    <li>Select analysis options in the sidebar</li>
+                    <li>Click "Analyze Document" to begin</li>
+                    <li>View results in the dashboard</li>
+                    <li>Use the search bar to find specific content</li>
+                    <li>Ask questions using the Q&A section</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
