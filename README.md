@@ -94,7 +94,7 @@ This project includes `render.yaml`, `Procfile`, and `wsgi.py` for production de
 
 1. Push this folder to a Git repository.
 2. In Render, create a new Blueprint from the repository.
-3. Render will install dependencies with `pip install -r requirements.txt` and start the app with `gunicorn wsgi:app`.
+3. Render will install dependencies with `pip install -r requirements.txt` and start the app with `gunicorn --timeout 120 wsgi:app`.
 
 ### Docker
 
