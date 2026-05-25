@@ -2,14 +2,21 @@
 Text summarization and NLP analysis module
 """
 
+import os
 import logging
 from typing import Dict, List, Any, Optional, Tuple
 from collections import Counter
 
-import numpy as np
-
 # Configure logging
 logger = logging.getLogger(__name__)
+
+
+def lightweight_mode_enabled() -> bool:
+    """Return True when hosted deployment should avoid heavy ML model loading."""
+    value = os.environ.get("LIGHTWEIGHT_ANALYSIS")
+    if value is not None:
+        return value.lower() in {"1", "true", "yes", "on"}
+    return bool(os.environ.get("RENDER"))
 
 
 class DocumentSummarizer:
@@ -25,6 +32,11 @@ class DocumentSummarizer:
     def load_models(self):
         """Load NLP models (lazy loading)"""
         if self._models_loaded:
+            return
+
+        if lightweight_mode_enabled():
+            logger.info("Lightweight analysis mode enabled; skipping spaCy/transformer model loading.")
+            self._models_loaded = True
             return
         
         try:
@@ -329,6 +341,9 @@ class DocumentSummarizer:
                 'score': 0.0,
                 'classification': 'Neutral'
             }
+
+        if lightweight_mode_enabled():
+            return self._fallback_sentiment(text)
         
         try:
             from transformers import AutoModelForSequenceClassification, AutoTokenizer, pipeline
@@ -377,7 +392,10 @@ class DocumentSummarizer:
         except Exception as e:
             logger.error(f"Sentiment analysis failed: {e}")
         
-        # Fallback to TextBlob if available
+        return self._fallback_sentiment(text)
+
+    def _fallback_sentiment(self, text: str) -> Dict[str, Any]:
+        """Analyze sentiment without loading transformer models."""
         try:
             from textblob import TextBlob
             

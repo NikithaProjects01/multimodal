@@ -10,5 +10,7 @@ services:
         value: 3.12.10
       - key: FLASK_DEBUG
         value: "false"
+      - key: LIGHTWEIGHT_ANALYSIS
+        value: "true"
       - key: SECRET_KEY
         generateValue: true

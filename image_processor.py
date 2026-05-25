@@ -7,12 +7,18 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Any, Optional, Tuple
 
-import numpy as np
 from PIL import Image
-import cv2
 
 # Configure logging
 logger = logging.getLogger(__name__)
+
+
+def lightweight_mode_enabled() -> bool:
+    """Return True when hosted deployment should avoid heavy ML model loading."""
+    value = os.environ.get("LIGHTWEIGHT_ANALYSIS")
+    if value is not None:
+        return value.lower() in {"1", "true", "yes", "on"}
+    return bool(os.environ.get("RENDER"))
 
 
 class ImageProcessor:
@@ -53,6 +59,9 @@ class ImageProcessor:
         # Convert to RGB if necessary
         if image.mode != 'RGB':
             image = image.convert('RGB')
+
+        import cv2
+        import numpy as np
         
         # Convert to OpenCV format
         cv_image = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
@@ -159,6 +168,13 @@ class ImageProcessor:
         Returns:
             Dictionary containing caption results
         """
+        if lightweight_mode_enabled():
+            return {
+                'success': False,
+                'error': 'Image captioning disabled in lightweight deployment mode',
+                'caption': ''
+            }
+
         try:
             from transformers import pipeline
             
